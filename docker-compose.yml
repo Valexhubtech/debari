@@ -1,0 +1,26 @@
+# version: '3.8' # Removed as it's obsolete
+
+services:
+  postgres:
+    build:
+      context: .
+      dockerfile: Dockerfile.postgres
+    container_name: debari_postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-debari_db}
+      POSTGRES_USER: ${DB_USER:-debari_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-debari_password}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-debari_user} -d ${DB_NAME:-debari_db}"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres_data:
+    driver: local

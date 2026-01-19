@@ -1,0 +1,154 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  role      Role     @default(STAFF)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Client {
+  id              String    @id @default(cuid())
+  firstName       String
+  lastName        String
+  email           String?   @unique
+  phone           String?
+  dateOfBirth     DateTime?
+  address         String?
+  membershipStatus MembershipStatus @default(REGULAR)
+  clientSince     DateTime  @default(now())
+  lastVisit       DateTime?
+  totalBookings   Int       @default(0)
+  notes           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // JSON fields for complex data
+  emergencyContact Json?
+  medicalRecords   Json?
+  preferences      Json?
+
+  // Relations
+  appointments Appointment[]
+
+  @@map("clients")
+}
+
+model Staff {
+  id          String      @id @default(cuid())
+  name        String
+  email       String?     @unique
+  title       String?
+  phone       String?
+  specialties String[]
+  schedule    Json?
+  status      StaffStatus @default(ACTIVE)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  services Service[]     @relation("ServiceStaff")
+  appointments Appointment[]
+
+  @@map("staff")
+}
+
+model Service {
+  id               String        @id @default(cuid())
+  name             String
+  description      String?
+  shortDescription String?
+  price            Decimal       @db.Decimal(10, 2)
+  duration         Int // in minutes
+  category         String?
+  status           ServiceStatus @default(ACTIVE)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  // Relations
+  appointments Appointment[]
+  staff        Staff[]     @relation("ServiceStaff")
+
+  @@map("services")
+}
+
+model Appointment {
+  id              String           @id @default(cuid())
+  bookingNumber   String           @unique
+  clientId        String
+  staffId         String
+  serviceId       String
+  appointmentDate DateTime
+  endDateTime     DateTime?
+  status          AppointmentStatus @default(PENDING)
+  paymentStatus   PaymentStatus    @default(UNPAID)
+  paymentAmount   Decimal?         @db.Decimal(10, 2)
+  clientNotes     String?
+  staffNotes      String?
+  treatmentNotes  String?
+  room            String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  // Relations
+  client  Client  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  staff   Staff   @relation(fields: [staffId], references: [id])
+  service Service @relation(fields: [serviceId], references: [id])
+
+  @@map("appointments")
+}
+
+// Enums
+enum Role {
+  ADMIN
+  MANAGER
+  STAFF
+  THERAPIST
+}
+
+enum MembershipStatus {
+  REGULAR
+  VIP
+  PREMIUM
+}
+
+enum StaffStatus {
+  ACTIVE
+  INACTIVE
+  ON_LEAVE
+}
+
+enum ServiceStatus {
+  ACTIVE
+  INACTIVE
+  COMING_SOON
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  PARTIAL
+  REFUNDED
+}
